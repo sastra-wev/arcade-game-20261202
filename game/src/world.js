@@ -200,6 +200,13 @@ function bitePlayer(state, wraith) {
     state.overSeconds = 0;
     state.best = Math.max(state.best, state.score);
     burst(state, state.player.x, state.player.y, COLORS.mawGlow, 60, 380, 1.1, 4);
+    // The hunt ends with the Maw: the surviving wraiths scatter into sparks
+    // instead of hanging frozen over the game-over panel.
+    for (const other of state.wraiths) {
+      if (!other.dead) burst(state, other.x, other.y, COLORS.wraithBody, 8, 170, 0.6, 2.6);
+      other.dead = true;
+    }
+    state.pulses = [];
     state.events.push({ type: 'over' });
   }
 }
@@ -392,6 +399,9 @@ export function stepWorld(state, dt, input) {
   state.time += dt;
   if (state.screen === SCREEN_PLAY) stepPlay(state, dt, input);
   else stepAmbient(state, dt);
+  // Reaped and scattered wraiths leave the field here, not only at the end of
+  // stepPlay — the bite that ends a run returns from stepPlay early.
+  if (state.wraiths.some((w) => w.dead)) state.wraiths = state.wraiths.filter((w) => !w.dead);
   if (state.screen === SCREEN_OVER) state.overSeconds += dt;
   stepFx(state, dt);
 }

@@ -66,9 +66,13 @@ function pilotInput(state) {
     ax /= len;
     ay /= len;
   }
+  // Pulse a crowd — or, when a wave is down to its last hunter, that one too,
+  // so the pilot never kites a lone wraith forever.
+  const inRange = wraithsInRange(state, 178);
+  const lastOne = state.toSpawn === 0 && state.wraiths.length === 1 && inRange >= 1;
   return {
     x: ax, y: ay,
-    pulse: wraithsInRange(state, 178) >= 2 && p.pulseCooldown <= 0,
+    pulse: p.pulseCooldown <= 0 && (inRange >= 2 || lastOne),
     pointer: { down: false, x: 0, y: 0 },
   };
 }
@@ -104,13 +108,13 @@ function run(state, seconds, inputFor) {
 export function buildShotScene(name, seed) {
   const state = createWorld(makeRng(seed));
   if (name === 'title') {
-    run(state, 3, () => IDLE);
+    run(state, 2.6, () => IDLE);
     return state;
   }
   startRun(state);
   state.events.length = 0;
   if (name === 'play') {
-    run(state, 26, pilotInput);
+    run(state, 40, pilotInput);
     return state;
   }
   if (name === 'pulse') {
@@ -129,8 +133,15 @@ export function buildShotScene(name, seed) {
     return state;
   }
   if (name === 'over') {
+    // A real run first — thirty seconds of honest play — then the pilot loses
+    // its nerve and swims at the dark, so the panel shows a score worth seeing.
+    run(state, 30, pilotInput);
     run(state, 150, doomedInput);
-    run(state, 0.9, () => IDLE); // let the burst settle and the prompt appear
+    // Settle: step directly, since run() stops the moment the screen is 'over'.
+    for (let i = 0; i < Math.round(1.3 / STEP); i += 1) {
+      stepWorld(state, STEP, IDLE);
+      state.events.length = 0;
+    }
     return state;
   }
   run(state, 8, pilotInput);

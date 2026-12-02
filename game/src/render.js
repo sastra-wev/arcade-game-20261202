@@ -7,7 +7,6 @@
 import { FIELD, PLAYER, MOTE, PULSE, WAVE, COLORS } from './config.js';
 import { makeRng } from './random.js';
 import { SCREEN_PLAY, SCREEN_TITLE, SCREEN_OVER } from './world.js';
-
 const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 const MONO = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
 
@@ -326,7 +325,7 @@ function drawTitle(ctx, state) {
   ];
   lines.forEach((line, i) => ctx.fillText(line, cx, 372 + i * 27));
 
-  if (Math.sin(state.time * 3.4) > -0.25) {
+  if (state.time % 1.15 < 0.85) {
     ctx.font = `700 24px ${FONT}`;
     ctx.fillStyle = '#ffffff';
     ctx.fillText('PRESS ENTER', cx, 580);
@@ -366,7 +365,7 @@ function drawGameOver(ctx, state) {
   ctx.fillStyle = COLORS.hudDim;
   ctx.fillText(`${state.stats.eaten} motes eaten · ${state.stats.reaped} wraiths reaped`, cx, 488);
 
-  if (state.overSeconds > 0.6 && Math.sin(state.time * 3.4) > -0.25) {
+  if (state.overSeconds > 0.6 && state.overSeconds % 1.15 < 0.85) {
     ctx.font = `700 22px ${FONT}`;
     ctx.fillStyle = '#ffffff';
     ctx.fillText('PRESS ENTER TO REAP AGAIN', cx, 566);
@@ -394,7 +393,8 @@ export function renderGame(ctx, state) {
   for (const mote of state.motes) drawMote(ctx, state, mote);
   for (const pulse of state.pulses) drawPulse(ctx, pulse);
   for (const wraith of state.wraiths) drawWraith(ctx, state, wraith);
-  drawPlayer(ctx, state);
+  // No Maw on the title screen: it sat in the middle of the instructions.
+  if (state.screen !== SCREEN_TITLE) drawPlayer(ctx, state);
   drawParticles(ctx, state);
   drawFloaters(ctx, state);
   ctx.restore();
